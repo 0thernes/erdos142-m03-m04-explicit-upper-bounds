@@ -1,0 +1,32 @@
+name: Verify M03/M04 Lean 4.36.0 Explicit Upper Bounds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify SHA-256 checksums
+        run: sha256sum -c CHECKSUMS.sha256
+
+      - name: Run independent Python verifier & 5/5 negative controls
+        run: python3 verify_m03_m04.py
+
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build Zero-Mathlib Lean 4.36.0 proofs & audit axioms
+        working-directory: lean
+        run: |
+          lake build
+          ! grep -En '^[[:space:]]*(sorry|admit|axiom |native_decide)' KFreeUpperBounds.lean CertsM03M04.lean VerifyAxioms.lean
+          lake env lean VerifyAxioms.lean | tee axioms.log
+          ! grep -E 'sorryAx|Lean\.ofReduceBool' axioms.log
