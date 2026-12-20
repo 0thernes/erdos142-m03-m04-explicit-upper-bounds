@@ -1,0 +1,116 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+\newtheorem{theorem}{Theorem}
+\newcommand{\fl}[1]{\left\lfloor #1\right\rfloor}
+\title{Two block lengths in explicit bounds for progression-free sets}
+\author{Alexander Stephen Donahue\\
+\small 0thernes LLC, Spokane, Washington\\
+\small\href{https://orcid.org/0009-0006-8168-9648}{ORCID 0009-0006-8168-9648}}
+\date{20 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+An elementary refinement of the square-block bound gives a strict
+density improvement for every $k\ge3$ once the interval has length
+at least $k^2$. The additive error in the scaled affine inequality
+drops from $k^4$ to $2k^2-k-1$. We specify which claims were
+checked in Lean and describe a separate finite enumeration at $k=7$.
+\end{abstract}
+
+Let $r_k(N)$ denote the largest size of a subset of $\{0,\ldots,N-1\}$
+containing no $a,a+d,\ldots,a+(k-1)d$ with $d>0$.
+We allow $N=0$. For positive lengths $N<k$ the density is one.
+The distinction between an affine slope and an all-length density
+bound is therefore essential.
+
+\begin{theorem}
+For integers $k\ge3$ and $N\ge0$,
+\begin{equation}\label{eq:main}
+ r_k(N)+\fl{N/k}+\fl{N/k^2}\le N.
+\end{equation}
+Consequently $k\,r_k(N)<(k-1)N$ for $N\ge k^2$, and at every length
+\begin{equation}\label{eq:aff}
+ k^2r_k(N)\le(k^2-k-1)N+2k^2-k-1.
+\end{equation}
+\end{theorem}
+\begin{proof}
+We recall the square argument formalized in
+\texttt{universal\_antidiagonal\_upper}. In a block of $k^2$ sites,
+write a site as $ik+j$, $0\le i,j<k$. At least one site in each
+row and column must be omitted, by the progressions of differences
+$1$ and $k$. If there were only $k$ omissions, their column numbers
+$j_i$ would be a permutation. Consecutive omissions have distance
+at most $k$, since a larger gap contains $k$ consecutive retained sites.
+Hence $j_{i+1}\le j_i$, forcing $j_i=k-1-i$.
+One progression now gives a contradiction for both parities.
+The omitted positions are precisely the positive multiples of $k-1$
+from $k-1$ to $k(k-1)$. The $k$ sites $1+i(k-1)$, $0\le i<k$,
+lie within the block and avoid those multiples since $k-1>1$.
+This contradiction proves that each square block loses at least $k+1$ sites.
+
+Write $N=qk^2+bk+r$ with $0\le b,r<k$. Use $q$ disjoint square
+blocks, $b$ ordinary blocks of length $k$ and a final segment of length
+$r$. At least $q(k+1)+b$ sites are lost. This is the sum of the floors
+in \eqref{eq:main}. Multiplying by $k$ gives
+$k r_k(N)\le (k-1)N+r-kq$. For $q\ge1$ the last two terms have
+negative sum. Multiplying \eqref{eq:main} instead by $k^2$ gives
+the error $k(N\bmod k)+(N\bmod k^2)$, at most
+$k(k-1)+(k^2-1)$, as claimed.
+\end{proof}
+
+\newpage
+\section*{Finite certificates and a separate search}
+The repository proves six exact values using both a Boolean witness
+and a checked refutation of a larger set. For $k=7$ the square
+argument and a witness give only the indicated interval in Lean.
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$k$ & $N$ & Lean lower & Lean upper\\\midrule
+4&15&10&10\\
+4&20&12&12\\
+4&29&17&17\\
+5&25&18&18\\
+6&21&17&17\\
+7&49&38&41\\
+8&23&20&20\\\bottomrule
+\end{tabular}
+\end{center}
+For the separate calculation at $k=7$ number the sites from 1 to 49.
+The lower witness removes the eleven sites
+\[
+  1,\ 3,\ 9,\ 14,\ 18,\ 19,\ 20,\ 22,\ 29,\ 36,\ 43.
+\]
+To exclude a set of size at least 39 it suffices to
+exclude exactly ten omissions, since deleting extra sites preserves
+progression avoidance. Insert sentinels at 0 and 50. The eleven gaps
+between successive omissions and sentinels are positive and at most
+seven. After choosing an omission, scan the possible next positions
+in increasing order. With $j$ gaps still to follow a candidate $x$,
+require $j\le50-x\le7j$. Before advancing past $x$, check all
+progressions ending at $x$ against the omissions already chosen.
+If any is unhit, every larger choice retains all its sites and may be
+pruned. The last choice is forced to be 50. These tests exhaust all
+possible deletion sets. The Python implementation visits 868,472
+recursive calls for the exclusion and also accepts an eleven-deletion
+instance. The resulting equality $r_7(49)=38$ is computational.
+
+\section*{Reproduction and scope}
+From the repository root run \texttt{python3 audit\_lean.py},
+\texttt{python3 verify\_m03\_m04.py}, \texttt{python3 check\_seven.py}
+and \texttt{python3 -m unittest -v}. The first command requires the
+pinned Lean 4.36.0 toolchain. The three new proofs in
+\texttt{lean/Remainder.lean} use the square lemma and the block
+restriction lemmas of the
+\href{https://github.com/0thernes/erdos142-m03-m04-explicit-upper-bounds/tree/657667884bb48c924db6e81d41972fb333bad642}{original formalization}.
+The Lean statements quantify over every Boolean membership function.
+No formal correctness claim is made for the Python interpreter or
+the search program. These bounds give explicit finite guarantees.
+They do not give an asymptotic equivalent for
+\href{https://www.erdosproblems.com/142}{Erd\H{o}s problem 142}.
+AI assistance was used for drafting, proof engineering and tests.
+This note makes no priority or peer-review claim.
+\end{document}

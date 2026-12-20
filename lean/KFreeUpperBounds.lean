@@ -1,7 +1,7 @@
 /-
 Zero-Mathlib Lean 4.36.0 Machine-Checked Explicit Upper Bounds on r_4(N) (M03) and r_k(N) (k >= 5, M04)
 
-Formally proves in the pure Lean 4.36.0 kernel (0 sorry, 0 admit, 0 native_decide, ZERO axioms []):
+Lean 4.36.0 results. See VerifyAxioms.lean for the dependency report.
   1. Universal all-k >= 3 Subadditivity, Block-Covering, and Product Orbit-Transfer theorems.
   2. Universal All-k >= 3 Anti-Diagonal Theorem:
        For EVERY k >= 3, every k-AP-free subset of {0, ..., k^2 - 1} has size <= k^2 - k - 1,
@@ -9,8 +9,8 @@ Formally proves in the pure Lean 4.36.0 kernel (0 sorry, 0 admit, 0 native_decid
   3. Universal All-Even-k >= 4 Step-2 Parity Theorem:
        For EVERY even k = 2m >= 4, every k-AP-free subset of {0, ..., 3k - 2} has size <= 3k - 4,
        giving (3k - 1) * countIn N A <= (3k - 4) * N + (3k - 1)^2 for ALL even k >= 4 and ALL N.
-  4. Verified pure-kernel Branch-and-Bound Proof-Tree Soundness (`Cert.sound`), certifying sharp
-     finite-base exact values & all-N bounds in `CertsM03M04.lean` with ZERO axioms!
+  4. Branch-and-bound soundness (`verifyCert_sound` and `upper_of_verifyCert`).
+     Six exact bases and an additional k = 7 bound appear in CertsM03M04.lean.
 
 Honest Scope Boundary:
   - Asymptotic upper bounds r_4(N) << N / (log N)^c (Green-Tao 2017) and
@@ -841,7 +841,7 @@ theorem checkPack_sound {k N : Nat} {A : Nat → Bool} (hA : IsKFree k N A) :
     have hStep := countIn_setBit_of_false hy_lt hy_not_out
     exact ⟨outM', hOut', by simp only [List.length_cons]; omega⟩
 
-/-- Main Soundness Theorem for `verifyCert` (pure Lean 4 kernel, ZERO axioms `[]`!):
+/-- Soundness of `verifyCert` on a valid partial assignment.
     If `verifyCert k N kMaxOut inM outM outCnt cert = true`, then NO k-AP-free set `A`
     compatible with `(inM, outM, outCnt)` can have `countOut N A <= kMaxOut`. -/
 theorem verifyCert_sound {k N kMaxOut : Nat} {A : Nat → Bool}

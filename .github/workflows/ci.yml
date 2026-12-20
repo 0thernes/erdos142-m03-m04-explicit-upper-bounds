@@ -1,4 +1,4 @@
-name: Verify M03/M04 Lean 4.36.0 Explicit Upper Bounds
+name: Verify interval bounds
 
 on:
   push:
@@ -6,27 +6,38 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
-      - name: Verify SHA-256 checksums
-        run: sha256sum -c CHECKSUMS.sha256
-
-      - name: Run independent Python verifier & 5/5 negative controls
-        run: python3 verify_m03_m04.py
-
-      - name: Install elan & Lean 4.36.0
+      - name: Check distributed file hashes
         run: |
-          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          git ls-files -- ':!CHECKSUMS.sha256' | LC_ALL=C sort > "$RUNNER_TEMP/expected"
+          cut -c 67- CHECKSUMS.sha256 | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected" -
+          sha256sum --check --strict CHECKSUMS.sha256
 
-      - name: Build Zero-Mathlib Lean 4.36.0 proofs & audit axioms
-        working-directory: lean
+      - name: Replay all proof trees and the independent seven-term search
         run: |
-          lake build
-          ! grep -En '^[[:space:]]*(sorry|admit|axiom |native_decide)' KFreeUpperBounds.lean CertsM03M04.lean VerifyAxioms.lean
-          lake env lean VerifyAxioms.lean | tee axioms.log
-          ! grep -E 'sorryAx|Lean\.ofReduceBool' axioms.log
+          python3 verify_m03_m04.py
+          python3 check_seven.py
+          python3 -m unittest -v test_replay
+
+      - name: Install the pinned Linux elan release
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo '797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan.tar.gz' | sha256sum --check --strict -
+          tar -xzf elan.tar.gz elan-init
+          ./elan-init -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Check all statements and named theorem dependencies
+        run: python3 audit_lean.py
