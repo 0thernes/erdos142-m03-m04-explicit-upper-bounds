@@ -4,7 +4,10 @@ import json
 import unittest
 from audit_lean import audit_log, check_statements
 from check_seven import find_deletions
-from verify_m03_m04 import ROOT, distinct_keys, verify_catalog, verify_witness, verify_bnb
+from verify_m03_m04 import (
+    ROOT, distinct_keys, verify_catalog, verify_witness, verify_bnb,
+    verify_f5_catalog, verify_f5_witness, verify_f5_bnb, verify_gowers_samples,
+)
 
 
 class CertificateTests(unittest.TestCase):
@@ -94,6 +97,18 @@ class CertificateTests(unittest.TestCase):
                     good.replace("propext", "sorryAx"), good.replace("propext", "NewAssumption")):
             with self.subTest(log=log), self.assertRaises(ValueError):
                 audit_log(log, ["X.a","X.b"])
+
+    def test_f5_certificate_and_controls(self):
+        f5_data = json.loads((ROOT / "f5_sq_cert.json").read_text("ascii"))
+        f5_src = (ROOT / "lean/FiniteFieldF5.lean").read_text("utf8")
+        verify_f5_catalog(f5_data, f5_src)
+        with self.assertRaisesRegex(ValueError, "tooManyOut|packing|insufficient"):
+            verify_f5_bnb(10, f5_data["init_in"], f5_data["tree"])
+        with self.assertRaisesRegex(ValueError, "affine line"):
+            verify_f5_witness(4, [0, 1, 2, 3])
+        with self.assertRaisesRegex(ValueError, "diverge"):
+            verify_f5_catalog(f5_data, f5_src.replace("def witness_F5_sq : List Nat := [0,", "def witness_F5_sq : List Nat := [1,", 1))
+        verify_gowers_samples()
 
 
 if __name__ == "__main__":

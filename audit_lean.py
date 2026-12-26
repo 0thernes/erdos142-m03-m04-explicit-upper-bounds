@@ -5,16 +5,22 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent / "lean"
-MODULES = {"KFreeUpperBounds": 44, "CertsM03M04": 34, "Remainder": 3}
+MODULES = {
+    "KFreeUpperBounds": 44,
+    "CertsM03M04": 34,
+    "Remainder": 3,
+    "GowersHigherOrder": 68,
+    "FiniteFieldF5": 73,
+}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
-STATEMENTS_SHA256 = "986678dccc3061eddaeca5a9b55fdf8aa822d902b1462fa3e6a8df38d62ca17c"
+STATEMENTS_SHA256 = "a3917f9d535f278d2f7bec67cbec01d782557f8b8f35de4c13efbf2cc854fc79"
 
 
 def check_statements(source):
     """Pin the reviewed types as well as the number of elaboration tests."""
-    if len(re.findall(r"^example ", source, re.M)) != 18 or (
+    if len(re.findall(r"^example ", source, re.M)) != 32 or (
             hashlib.sha256(source.encode("utf8")).hexdigest() != STATEMENTS_SHA256):
-        raise ValueError("Review changes to the 18 statement tests before updating the digest")
+        raise ValueError("Review changes to the 32 statement tests before updating the digest")
 
 
 def targets():
